@@ -148,7 +148,7 @@
                 </div>
             </div>
 
-            <div class="card-footer d-flex justify-content-end gap-2">
+            <div class="card-footer d-flex justify-content-end gap-2 mb-0">
                 <button type="submit" class="btn btn-primary px-4">
                     <i class="icon-save me-1"></i> {{ trans('lavero-admin-config::config.save_settings') }}
                 </button>

@@ -98,7 +98,7 @@
                 <input type="hidden" name="id" id="bf-id" value="">
                 <div class="modal-header">
                     <h5 class="modal-title" id="bf-modal-title">{{ trans('lavero-admin-config::config.add_field') }}</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('admin.close') }}"></button>
                 </div>
                 <div class="modal-body">
                     <div class="row g-3">
@@ -191,14 +191,77 @@
     </div>
 </div>
 
-<script>
+<!-- Modal: Add Tab -->
+<div class="modal fade" id="modal-builder-tab" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <form id="form-builder-tab" novalidate>
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="icon-folder-plus me-2 text-primary"></i>{{ trans('lavero-admin-config::config.add_tab') }}
+                    </h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="{{ trans('admin.close') }}"></button>
+                </div>
+                <div class="modal-body">
+                    <label for="bt-tab-name" class="form-label fw-semibold asterisk">{{ trans('lavero-admin-config::config.tab_name') }}</label>
+                    <input type="text" id="bt-tab-name" class="form-control" placeholder="{{ trans('lavero-admin-config::config.tab_name_placeholder') }}" maxlength="100" required>
+                    <div class="invalid-feedback" id="bt-tab-error">{{ trans('lavero-admin-config::config.tab_name_required') }}</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">{{ trans('admin.close') }}</button>
+                    <button type="submit" class="btn btn-primary">{{ trans('lavero-admin-config::config.create_tab') }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script data-exec-on-popstate>
 (function () {
-    const modalEl = document.getElementById('modal-builder-field');
-    const modal = modalEl ? new bootstrap.Modal(modalEl) : null;
+    function cleanupBackdrops() {
+        if (document.querySelector('.modal.show')) return;
+        document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('overflow');
+        document.body.style.removeProperty('padding-right');
+    }
+
+    function mountModalToBody(id) {
+        const container = document.getElementById('builder-tabs-container');
+        const all = document.querySelectorAll('#' + id);
+        let current = null;
+        all.forEach(function (el) {
+            if (container && container.parentElement && container.parentElement.parentElement && container.parentElement.parentElement.contains(el)) {
+                current = el;
+            }
+        });
+        if (!current) {
+            current = all[all.length - 1] || null;
+        }
+        all.forEach(function (el) {
+            if (el !== current) {
+                try { bootstrap.Modal.getInstance(el)?.dispose(); } catch (e) {}
+                el.remove();
+            }
+        });
+        if (current) {
+            if (current.parentElement !== document.body) {
+                document.body.appendChild(current);
+            }
+            current.addEventListener('hidden.bs.modal', cleanupBackdrops);
+        }
+        return current;
+    }
+
+    cleanupBackdrops();
+
+    const fieldModalEl = mountModalToBody('modal-builder-field');
+    const tabModalEl = mountModalToBody('modal-builder-tab');
     const typeSelect = document.getElementById('bf-type');
+    const tabsContainer = document.getElementById('builder-tabs-container');
 
     function toggleTypeOptions() {
-        const t = typeSelect.value;
+        const t = typeSelect ? typeSelect.value : 'text';
         document.getElementById('bf-choices-group').style.display = ['select', 'radio', 'checkbox'].includes(t) ? 'block' : 'none';
         document.getElementById('bf-rows-group').style.display = ['textarea', 'json'].includes(t) ? 'block' : 'none';
         document.getElementById('bf-number-group').style.display = t === 'number' ? 'block' : 'none';
@@ -228,28 +291,18 @@
         document.getElementById('bf-sort').value = (data && data.sort !== undefined) ? data.sort : 0;
         document.getElementById('bf-required').checked = !!(data && data.required);
         toggleTypeOptions();
-        if (modal) modal.show();
+        if (fieldModalEl && window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(fieldModalEl).show();
+        }
     }
 
     document.getElementById('btn-add-field')?.addEventListener('click', function () {
         openFieldModal({ tab: '{{ $defaultTab }}' });
     });
 
-    document.addEventListener('click', function (e) {
-        const addBtn = e.target.closest('.btn-add-field-to-tab');
-        if (addBtn) {
-            openFieldModal({ tab: addBtn.dataset.tab });
-            return;
-        }
-        const editBtn = e.target.closest('.btn-edit-field');
-        if (editBtn) {
-            openFieldModal(JSON.parse(editBtn.dataset.field));
-            return;
-        }
-        const delBtn = e.target.closest('.btn-delete-field');
-        if (delBtn) {
-            const msg = '{{ trans("lavero-admin-config::config.confirm_delete") }}'.replace(':name', delBtn.dataset.name);
-            if (!confirm(msg)) return;
+    function deleteField(delBtn) {
+        const msg = '{{ trans("lavero-admin-config::config.confirm_delete") }}'.replace(':name', delBtn.dataset.name);
+        const performDelete = function () {
             fetch('{{ route("config.builder.delete-field") }}', {
                 method: 'POST',
                 headers: {
@@ -264,6 +317,36 @@
                     if (window.admin && admin.toastr) admin.toastr.success(res.message);
                 }
             });
+        };
+
+        if (window.Swal) {
+            Swal.fire({
+                title: msg,
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc3545',
+                confirmButtonText: '{{ trans("admin.delete") }}',
+                cancelButtonText: '{{ trans("admin.cancel") }}'
+            }).then(function (r) { if (r.isConfirmed) performDelete(); });
+        } else if (confirm(msg)) {
+            performDelete();
+        }
+    }
+
+    tabsContainer?.addEventListener('click', function (e) {
+        const addBtn = e.target.closest('.btn-add-field-to-tab');
+        if (addBtn) {
+            openFieldModal({ tab: addBtn.dataset.tab });
+            return;
+        }
+        const editBtn = e.target.closest('.btn-edit-field');
+        if (editBtn) {
+            openFieldModal(JSON.parse(editBtn.dataset.field));
+            return;
+        }
+        const delBtn = e.target.closest('.btn-delete-field');
+        if (delBtn) {
+            deleteField(delBtn);
         }
     });
 
@@ -280,11 +363,46 @@
     }
     initSortables();
 
+    const tabInput = document.getElementById('bt-tab-name');
+    const tabError = document.getElementById('bt-tab-error');
+    const tabForm = document.getElementById('form-builder-tab');
+
+    if (tabModalEl && tabInput) {
+        tabModalEl.addEventListener('shown.bs.modal', function () {
+            tabInput.classList.remove('is-invalid');
+            tabInput.focus();
+        });
+    }
+
     document.getElementById('btn-add-tab')?.addEventListener('click', function () {
-        const tabName = prompt('{{ trans("lavero-admin-config::config.enter_tab_name") }}');
-        if (!tabName || !tabName.trim()) return;
-        const clean = tabName.trim();
-        const container = document.getElementById('builder-tabs-container');
+        if (!tabModalEl || !window.bootstrap || !bootstrap.Modal) return;
+        if (tabInput) {
+            tabInput.value = '';
+            tabInput.classList.remove('is-invalid');
+        }
+        bootstrap.Modal.getOrCreateInstance(tabModalEl).show();
+    });
+
+    tabForm?.addEventListener('submit', function (e) {
+        e.preventDefault();
+        const clean = (tabInput?.value || '').trim();
+        if (!clean) {
+            if (tabError) tabError.textContent = '{{ trans("lavero-admin-config::config.tab_name_required") }}';
+            tabInput?.classList.add('is-invalid');
+            tabInput?.focus();
+            return;
+        }
+
+        const exists = Array.from(document.querySelectorAll('.cfg-builder-tab')).some(function (el) {
+            return (el.dataset.tabName || '').toLowerCase() === clean.toLowerCase();
+        });
+        if (exists) {
+            if (tabError) tabError.textContent = '{{ trans("lavero-admin-config::config.tab_exists") }}';
+            tabInput?.classList.add('is-invalid');
+            tabInput?.focus();
+            return;
+        }
+
         const card = document.createElement('div');
         card.className = 'cfg-builder-tab card mb-3 border';
         card.dataset.tabName = clean;
@@ -304,13 +422,16 @@
         card.querySelector('.cfg-tab-title').textContent = clean;
         card.querySelector('.btn-add-field-to-tab').dataset.tab = clean;
         card.querySelector('.cfg-sortable-list').dataset.tab = clean;
-        container.appendChild(card);
+        tabsContainer?.appendChild(card);
 
         const opt = document.createElement('option');
         opt.value = clean;
         document.getElementById('bf-tabs-datalist')?.appendChild(opt);
 
         initSortables();
+        if (tabModalEl) {
+            bootstrap.Modal.getInstance(tabModalEl)?.hide();
+        }
     });
 
     document.getElementById('btn-save-order')?.addEventListener('click', function () {
