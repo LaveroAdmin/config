@@ -84,6 +84,27 @@ class ConfigController
                 if ($request->hasFile("files.{$idKey}")) {
                     $uploaded = $request->file("files.{$idKey}");
                     if ($uploaded && $uploaded->isValid()) {
+                        $clientExt = strtolower((string) $uploaded->getClientOriginalExtension());
+                        $guessedExt = strtolower((string) ($uploaded->guessExtension() ?: ''));
+
+                        if ($type === 'image') {
+                            $allowedImg = ['jpg', 'jpeg', 'png', 'gif', 'webp'];
+                            if (!in_array($clientExt, $allowedImg, true) || ($guessedExt !== '' && !in_array($guessedExt, $allowedImg, true))) {
+                                admin_toastr('Invalid image file type.', 'error');
+                                continue;
+                            }
+                        } else {
+                            $denied = class_exists(\LaveroAdmin\Admin\Form\Field\Traits\UploadField::class)
+                                ? \LaveroAdmin\Admin\Form\Field\Traits\UploadField::getDeniedExtensions()
+                                : ['php', 'php3', 'php4', 'php5', 'php7', 'php8', 'phtml', 'phar', 'htaccess', 'html', 'htm', 'svg', 'svgz', 'js', 'sh'];
+                            if (($clientExt !== '' && in_array($clientExt, $denied, true))
+                                || ($guessedExt !== '' && in_array($guessedExt, $denied, true))
+                            ) {
+                                admin_toastr('Disallowed file type.', 'error');
+                                continue;
+                            }
+                        }
+
                         $path = $uploaded->store('config', $disk);
                         $field->value = $path;
                         $field->save();
@@ -257,7 +278,9 @@ class ConfigController
                 $show->label();
                 $show->tab();
                 $show->type();
-                $show->value();
+                $show->field('value', trans('lavero-admin-config::config.value'))->as(function ($value) {
+                    return $this->type === 'password' && !empty($value) ? '••••••••' : $value;
+                });
                 $show->description();
                 $show->sort();
                 $show->created_at();
@@ -274,7 +297,9 @@ class ConfigController
         $grid->column('label', trans('lavero-admin-config::config.label'));
         $grid->column('tab', trans('lavero-admin-config::config.tab'));
         $grid->column('type', trans('lavero-admin-config::config.type'));
-        $grid->column('value', trans('lavero-admin-config::config.value'));
+        $grid->column('value', trans('lavero-admin-config::config.value'))->display(function ($value) {
+            return $this->type === 'password' && !empty($value) ? '••••••••' : $value;
+        });
 
         return $grid;
     }
