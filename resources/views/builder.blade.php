@@ -12,7 +12,7 @@
             </button>
         </div>
         <div>
-            <button type="button" class="btn btn-sm btn-success text-white" id="btn-save-order">
+            <button type="button" class="btn btn-sm btn-soft-success" id="btn-save-order">
                 <i class="icon-save me-1"></i> {{ trans('lavero-admin-config::config.save_order') }}
             </button>
         </div>
@@ -21,7 +21,7 @@
     <div class="card-body" id="builder-tabs-container">
         @foreach($tabs as $tabName => $tabFields)
             <div class="cfg-builder-tab card mb-3 border" data-tab-name="{{ $tabName }}">
-                <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between">
+                <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between" style="background: var(--la-surface-subtle);">
                     <div class="d-flex align-items-center gap-2">
                         <i class="icon-folder text-primary"></i>
                         <strong class="cfg-tab-title">{{ $tabName }}</strong>
@@ -54,13 +54,13 @@
                                     'default'     => $opts['default'] ?? '',
                                 ];
                             @endphp
-                            <div class="cfg-builder-item d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 border rounded bg-white" data-id="{{ $field->id }}">
+                            <div class="cfg-builder-item d-flex flex-wrap align-items-center justify-content-between gap-2 p-2 px-3 border rounded" style="background: var(--la-surface);" data-id="{{ $field->id }}">
                                 <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
                                     <span class="cfg-drag-handle text-muted" style="cursor: grab;">
                                         <i class="icon-grip-vertical"></i>
                                     </span>
                                     <div class="min-w-0">
-                                        <div class="fw-semibold text-dark text-truncate">
+                                        <div class="fw-semibold text-truncate" style="color: var(--la-text-strong);">
                                             {{ $field->label ?: $field->name }}
                                             @if(!empty($opts['required']))
                                                 <span class="text-danger">*</span>
@@ -68,7 +68,7 @@
                                         </div>
                                         <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
                                             <code>{{ $field->name }}</code>
-                                            <span class="badge bg-light text-secondary border">{{ $fieldTypes[$field->type ?: 'text'] ?? $field->type }}</span>
+                                            <span class="badge bg-secondary">{{ $fieldTypes[$field->type ?: 'text'] ?? $field->type }}</span>
                                         </div>
                                     </div>
                                 </div>
