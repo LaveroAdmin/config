@@ -33,7 +33,7 @@
                             <li class="nav-item" role="presentation">
                                 <button class="nav-link {{ $loop->first ? 'active' : '' }}" id="{{ $tabSlug }}-btn" data-bs-toggle="tab" data-bs-target="#{{ $tabSlug }}" type="button" role="tab">
                                     {{ $tabName }}
-                                    <span class="badge bg-secondary ms-1">{{ $tabFields->count() }}</span>
+                                    <span class="la-badge la-badge--neutral la-tabular">{{ $tabFields->count() }}</span>
                                 </button>
                             </li>
                         @endforeach
