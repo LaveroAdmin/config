@@ -16,7 +16,7 @@
             <div class="mb-3 text-muted" style="font-size: 2.5rem;">
                 <i class="icon-sliders-h"></i>
             </div>
-            <h5 class="fw-semibold text-dark mb-1">{{ trans('lavero-admin-config::config.empty_title') }}</h5>
+            <h5 class="fw-semibold mb-1">{{ trans('lavero-admin-config::config.empty_title') }}</h5>
             <p class="text-muted small mb-3 mx-auto" style="max-width: 440px;">{{ trans('lavero-admin-config::config.empty_desc') }}</p>
             <a href="{{ route('config.builder') }}" class="btn btn-primary btn-sm px-3">
                 <i class="icon-tools me-1"></i> {{ trans('lavero-admin-config::config.open_builder') }}
@@ -60,7 +60,7 @@
                                             {{ $label }}
                                         </label>
                                         <div>
-                                            <code class="small text-muted cfg-copy-key" role="button" title="config('{{ $field->name }}')" data-key="config('{{ $field->name }}')">{{ $field->name }}</code>
+                                            <code class="la-code small text-muted cfg-copy-key" role="button" title="config('{{ $field->name }}')" data-key="config('{{ $field->name }}')">{{ $field->name }}</code>
                                         </div>
                                     </div>
                                     <div class="col-md-8 col-lg-9">
@@ -124,7 +124,7 @@
                                                     @if($type === 'image')
                                                         <img src="{{ \Illuminate\Support\Facades\Storage::disk(config('admin.upload.disk', 'public'))->url($field->value) }}" alt="" class="rounded border" style="max-height: 64px;">
                                                     @else
-                                                        <span class="badge bg-light text-dark border font-monospace">{{ $field->value }}</span>
+                                                        <span class="la-badge la-badge--neutral font-monospace">{{ $field->value }}</span>
                                                     @endif
                                                     <div class="form-check">
                                                         <input class="form-check-input" type="checkbox" name="clear_fields[{{ $field->id }}]" value="1" id="clear_{{ $field->id }}">

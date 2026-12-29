@@ -67,7 +67,7 @@
                                             @endif
                                         </div>
                                         <div class="small text-muted d-flex flex-wrap align-items-center gap-2">
-                                            <code>{{ $field->name }}</code>
+                                            <code class="la-code">{{ $field->name }}</code>
                                             <span class="badge bg-secondary">{{ $fieldTypes[$field->type ?: 'text'] ?? $field->type }}</span>
                                         </div>
                                     </div>
@@ -407,7 +407,7 @@
         card.className = 'cfg-builder-tab card mb-3 border';
         card.dataset.tabName = clean;
         card.innerHTML = `
-            <div class="card-header bg-light py-2 px-3 d-flex align-items-center justify-content-between">
+            <div class="card-header py-2 px-3 d-flex align-items-center justify-content-between" style="background: var(--la-surface-subtle);">
                 <div class="d-flex align-items-center gap-2">
                     <i class="icon-folder text-primary"></i>
                     <strong class="cfg-tab-title"></strong>
