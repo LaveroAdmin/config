@@ -1206,7 +1206,7 @@
             const onLbl = f.on_label || I18N.onDefault;
             const offLbl = f.off_label || I18N.offDefault;
             const checked = ['1', 'true', 'yes', 'on'].includes(String(f.default || '').toLowerCase());
-            return '<div class="d-inline-flex align-items-center gap-2 px-2 py-1 rounded border" style="background: var(--la-bg); border-color: var(--la-border) !important;">'
+            return '<div class="d-inline-flex align-items-center gap-2 py-1">'
                 + '<div class="form-check form-switch mb-0"><input class="form-check-input" type="checkbox" ' + (checked ? 'checked' : '') + ' disabled></div>'
                 + '<span class="small" style="color: var(--la-text-secondary);">' + escapeHtml(checked ? onLbl : offLbl) + '</span></div>';
         }

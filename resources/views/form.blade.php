@@ -115,11 +115,8 @@
     .cfg-switch-box {
         display: inline-flex;
         align-items: center;
-        gap: 10px;
-        padding: 0.45rem 0.75rem;
-        border-radius: var(--la-radius-sm);
-        background: var(--la-surface-subtle);
-        border: 1px solid var(--la-border);
+        gap: 8px;
+        padding: 0.2rem 0;
     }
     .cfg-tags-widget {
         display: flex;
@@ -578,7 +575,7 @@
                                                             <input class="form-check-input cfg-switch-input" type="checkbox" name="{{ $fieldName }}" value="1" id="{{ $inputId }}"
                                                                 data-on-label="{{ $onLabel }}" data-off-label="{{ $offLabel }}" {{ $isOn ? 'checked' : '' }}>
                                                         </div>
-                                                        <span class="small fw-medium cfg-switch-state" data-for="{{ $inputId }}" style="color: var(--la-text-secondary);">{{ $isOn ? $onLabel : $offLabel }}</span>
+                                                        <label for="{{ $inputId }}" class="small fw-medium cfg-switch-state mb-0" data-for="{{ $inputId }}" style="color: var(--la-text-secondary); cursor: pointer;">{{ $isOn ? $onLabel : $offLabel }}</label>
                                                     </div>
                                                 @elseif($type === 'range')
                                                     @php
