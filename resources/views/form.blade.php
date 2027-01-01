@@ -191,6 +191,102 @@
         background: var(--la-surface);
         padding: 2px;
     }
+    .cfg-tabs-header {
+        padding: 0.65rem 1rem 0;
+        border-bottom: 1px solid var(--la-border);
+        background: transparent;
+    }
+    .cfg-tabs-bar {
+        display: flex;
+        align-items: flex-end;
+        gap: 6px;
+        position: relative;
+        min-width: 0;
+    }
+    .cfg-tabs-viewport {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: flex-end;
+    }
+    .cfg-tabs-viewport::before,
+    .cfg-tabs-viewport::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 28px;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+    .cfg-tabs-viewport::before {
+        left: 0;
+        background: linear-gradient(to right, var(--la-surface), transparent);
+    }
+    .cfg-tabs-viewport::after {
+        right: 0;
+        background: linear-gradient(to left, var(--la-surface), transparent);
+    }
+    .cfg-tabs-viewport.has-left-fade::before,
+    .cfg-tabs-viewport.has-right-fade::after {
+        opacity: 1;
+    }
+    .cfg-tabs-scroll {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        flex: 1 1 auto;
+        min-width: 0;
+        margin-bottom: -1px;
+        scroll-behavior: smooth;
+    }
+    .cfg-tabs-scroll::-webkit-scrollbar {
+        display: none;
+    }
+    .cfg-tabs-scroll > .nav-tabs {
+        border-bottom: 0;
+        margin: 0;
+        padding-bottom: 0;
+        flex-wrap: nowrap;
+    }
+    .cfg-tabs-scroll > .nav-tabs .nav-link {
+        margin-bottom: 0;
+    }
+    .cfg-tab-scroll-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        margin-bottom: 6px;
+        flex-shrink: 0;
+        border-radius: var(--la-radius-sm);
+        border: 1px solid var(--la-border);
+        background: var(--la-surface-elevated);
+        color: var(--la-text-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .cfg-tab-scroll-btn:hover {
+        background: var(--la-surface-subtle);
+        border-color: var(--la-border-strong);
+        color: var(--la-text-strong);
+    }
+    .cfg-tabs-jump {
+        margin-bottom: 6px;
+        flex-shrink: 0;
+    }
+    .cfg-tabs-jump-menu {
+        max-height: 320px;
+        overflow-y: auto;
+        min-width: 230px;
+    }
     .cfg-tab-err-dot {
         width: 7px;
         height: 7px;
@@ -344,25 +440,64 @@
 
             <div class="card cfg-form-card">
                 @if($tabs->count() > 1)
-                    <div class="card-header" id="cfg-tabs-header">
-                        <ul class="nav nav-tabs card-header-tabs flex-nowrap overflow-auto" id="configSettingsTabs" role="tablist">
-                            @foreach($tabs as $tabName => $tabFields)
-                                @php
-                                    $tabSlug = 'cfg-tab-' . $loop->index;
-                                    $isActiveTab = ((string) $tabName === (string) $activeTab);
-                                    $fieldCount = $tabFields->reject(fn ($f) => $f->isStructural())->count();
-                                @endphp
-                                <li class="nav-item" role="presentation">
-                                    <button class="nav-link {{ $isActiveTab ? 'active' : '' }}" id="{{ $tabSlug }}-btn" data-bs-toggle="tab" data-bs-target="#{{ $tabSlug }}" data-tab-name="{{ $tabName }}" type="button" role="tab" aria-selected="{{ $isActiveTab ? 'true' : 'false' }}">
-                                        <span>{{ $tabName }}</span>
-                                        <span class="la-badge la-badge--neutral la-tabular">{{ $fieldCount }}</span>
-                                        @if(!empty($tabsWithErrors[$tabName]))
-                                            <span class="cfg-tab-err-dot" aria-hidden="true"></span>
-                                        @endif
+                    <div class="cfg-tabs-header" id="cfg-tabs-header">
+                        <div class="cfg-tabs-bar">
+                            <button type="button" class="cfg-tab-scroll-btn d-none" id="cfg-tabs-scroll-left" aria-label="{{ trans('lavero-admin-config::config.scroll_left') }}" title="{{ trans('lavero-admin-config::config.scroll_left') }}">
+                                <i class="icon-chevron-left"></i>
+                            </button>
+                            <div class="cfg-tabs-viewport" id="cfg-tabs-viewport">
+                                <div class="cfg-tabs-scroll" id="cfg-tabs-scroll">
+                                    <ul class="nav nav-tabs flex-nowrap" id="configSettingsTabs" role="tablist">
+                                        @foreach($tabs as $tabName => $tabFields)
+                                            @php
+                                                $tabSlug = 'cfg-tab-' . $loop->index;
+                                                $isActiveTab = ((string) $tabName === (string) $activeTab);
+                                                $fieldCount = $tabFields->reject(fn ($f) => $f->isStructural())->count();
+                                            @endphp
+                                            <li class="nav-item" role="presentation">
+                                                <button class="nav-link {{ $isActiveTab ? 'active' : '' }}" id="{{ $tabSlug }}-btn" data-bs-toggle="tab" data-bs-target="#{{ $tabSlug }}" data-tab-name="{{ $tabName }}" type="button" role="tab" aria-selected="{{ $isActiveTab ? 'true' : 'false' }}">
+                                                    <span>{{ $tabName }}</span>
+                                                    <span class="la-badge la-badge--neutral la-tabular">{{ $fieldCount }}</span>
+                                                    @if(!empty($tabsWithErrors[$tabName]))
+                                                        <span class="cfg-tab-err-dot" aria-hidden="true"></span>
+                                                    @endif
+                                                </button>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            </div>
+                            <button type="button" class="cfg-tab-scroll-btn d-none" id="cfg-tabs-scroll-right" aria-label="{{ trans('lavero-admin-config::config.scroll_right') }}" title="{{ trans('lavero-admin-config::config.scroll_right') }}">
+                                <i class="icon-chevron-right"></i>
+                            </button>
+                            @if($tabs->count() > 5)
+                                <div class="dropdown cfg-tabs-jump">
+                                    <button class="btn btn-sm btn-outline-secondary d-inline-flex align-items-center justify-content-center" style="width: 30px; height: 28px; padding: 0;" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="{{ trans('lavero-admin-config::config.all_tabs') }}" title="{{ trans('lavero-admin-config::config.all_tabs') }}">
+                                        <i class="icon-list-ul"></i>
                                     </button>
-                                </li>
-                            @endforeach
-                        </ul>
+                                    <ul class="dropdown-menu dropdown-menu-end cfg-tabs-jump-menu">
+                                        @foreach($tabs as $tabName => $tabFields)
+                                            @php
+                                                $tabSlug = 'cfg-tab-' . $loop->index;
+                                                $isActiveTab = ((string) $tabName === (string) $activeTab);
+                                                $fieldCount = $tabFields->reject(fn ($f) => $f->isStructural())->count();
+                                            @endphp
+                                            <li>
+                                                <button type="button" class="dropdown-item d-flex align-items-center justify-content-between gap-3 cfg-tab-jump-item {{ $isActiveTab ? 'active' : '' }}" data-target-btn="{{ $tabSlug }}-btn">
+                                                    <span class="d-inline-flex align-items-center gap-2 text-truncate">
+                                                        @if(!empty($tabsWithErrors[$tabName]))
+                                                            <span class="cfg-tab-err-dot" aria-hidden="true"></span>
+                                                        @endif
+                                                        <span>{{ $tabName }}</span>
+                                                    </span>
+                                                    <span class="la-badge la-badge--neutral la-tabular">{{ $fieldCount }}</span>
+                                                </button>
+                                            </li>
+                                        @endforeach
+                                    </ul>
+                                </div>
+                            @endif
+                        </div>
                     </div>
                 @endif
 
@@ -674,11 +809,79 @@
             if (dirtyPill) dirtyPill.classList.add('d-none');
         };
 
-        // Track active tab selection
+        // Track active tab selection & sleek scrollbar-free horizontal scroll
+        const tabsScrollEl = document.getElementById('cfg-tabs-scroll');
+        const tabsViewportEl = document.getElementById('cfg-tabs-viewport');
+        const tabsLeftBtn = document.getElementById('cfg-tabs-scroll-left');
+        const tabsRightBtn = document.getElementById('cfg-tabs-scroll-right');
+        const jumpItems = Array.from(root.querySelectorAll('.cfg-tab-jump-item'));
+
+        function updateTabScrollUI() {
+            if (!tabsScrollEl) return;
+            const maxScroll = Math.max(0, tabsScrollEl.scrollWidth - tabsScrollEl.clientWidth);
+            const hasOverflow = maxScroll > 2;
+            const atStart = tabsScrollEl.scrollLeft <= 2;
+            const atEnd = tabsScrollEl.scrollLeft >= maxScroll - 2;
+
+            tabsLeftBtn?.classList.toggle('d-none', !hasOverflow || atStart);
+            tabsRightBtn?.classList.toggle('d-none', !hasOverflow || atEnd);
+            tabsViewportEl?.classList.toggle('has-left-fade', hasOverflow && !atStart);
+            tabsViewportEl?.classList.toggle('has-right-fade', hasOverflow && !atEnd);
+        }
+
+        function scrollTabIntoView(btn) {
+            if (!btn || !tabsScrollEl) return;
+            btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+            setTimeout(updateTabScrollUI, 260);
+        }
+
+        tabsLeftBtn?.addEventListener('click', function () {
+            tabsScrollEl?.scrollBy({ left: -260, behavior: 'smooth' });
+        });
+        tabsRightBtn?.addEventListener('click', function () {
+            tabsScrollEl?.scrollBy({ left: 260, behavior: 'smooth' });
+        });
+        tabsScrollEl?.addEventListener('scroll', updateTabScrollUI, { passive: true });
+        tabsScrollEl?.addEventListener('wheel', function (e) {
+            if (tabsScrollEl.scrollWidth > tabsScrollEl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                tabsScrollEl.scrollLeft += e.deltaY;
+            }
+        }, { passive: false });
+
+        if (tabsScrollEl) {
+            updateTabScrollUI();
+            if (typeof ResizeObserver !== 'undefined') {
+                const ro = new ResizeObserver(updateTabScrollUI);
+                ro.observe(tabsScrollEl);
+            } else {
+                window.addEventListener('resize', updateTabScrollUI);
+            }
+            const activeBtn = root.querySelector('#configSettingsTabs .nav-link.active');
+            if (activeBtn) {
+                setTimeout(function () { scrollTabIntoView(activeBtn); }, 50);
+            }
+        }
+
         root.querySelectorAll('#configSettingsTabs button[data-bs-toggle="tab"]').forEach(function (btn) {
             btn.addEventListener('shown.bs.tab', function () {
                 const name = btn.dataset.tabName || '';
                 if (activeTabInput) activeTabInput.value = name;
+                scrollTabIntoView(btn);
+                jumpItems.forEach(function (ji) {
+                    ji.classList.toggle('active', ji.dataset.targetBtn === btn.id);
+                });
+            });
+        });
+
+        jumpItems.forEach(function (item) {
+            item.addEventListener('click', function () {
+                const targetBtn = document.getElementById(item.dataset.targetBtn || '');
+                if (targetBtn && window.bootstrap && bootstrap.Tab) {
+                    bootstrap.Tab.getOrCreateInstance(targetBtn).show();
+                } else if (targetBtn) {
+                    targetBtn.click();
+                }
             });
         });
 

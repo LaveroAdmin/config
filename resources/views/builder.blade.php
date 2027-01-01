@@ -115,12 +115,43 @@
     }
     .cfg-tab-strip-bar {
         display: flex;
-        flex-wrap: wrap;
+        flex-wrap: nowrap;
         align-items: center;
         justify-content: space-between;
-        gap: 8px;
+        gap: 6px;
         padding: 10px 14px;
         border-bottom: 1px solid var(--la-border);
+    }
+    .cfg-tab-strip-viewport {
+        position: relative;
+        flex: 1 1 auto;
+        min-width: 0;
+        display: flex;
+        align-items: center;
+    }
+    .cfg-tab-strip-viewport::before,
+    .cfg-tab-strip-viewport::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 24px;
+        pointer-events: none;
+        z-index: 2;
+        opacity: 0;
+        transition: opacity 0.15s ease;
+    }
+    .cfg-tab-strip-viewport::before {
+        left: 0;
+        background: linear-gradient(to right, var(--la-surface), transparent);
+    }
+    .cfg-tab-strip-viewport::after {
+        right: 0;
+        background: linear-gradient(to left, var(--la-surface), transparent);
+    }
+    .cfg-tab-strip-viewport.has-left-fade::before,
+    .cfg-tab-strip-viewport.has-right-fade::after {
+        opacity: 1;
     }
     .cfg-tab-strip {
         display: flex;
@@ -128,10 +159,36 @@
         align-items: center;
         gap: 6px;
         overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+        -ms-overflow-style: none;
+        scroll-behavior: smooth;
         min-width: 0;
         flex: 1 1 auto;
-        padding-bottom: 2px;
-        scrollbar-width: thin;
+    }
+    .cfg-tab-strip::-webkit-scrollbar {
+        display: none;
+    }
+    .cfg-tab-scroll-btn {
+        width: 28px;
+        height: 28px;
+        padding: 0;
+        flex-shrink: 0;
+        border-radius: var(--la-radius-sm);
+        border: 1px solid var(--la-border);
+        background: var(--la-surface-elevated);
+        color: var(--la-text-secondary);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.72rem;
+        cursor: pointer;
+        transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+    }
+    .cfg-tab-scroll-btn:hover {
+        background: var(--la-surface-subtle);
+        border-color: var(--la-border-strong);
+        color: var(--la-text-strong);
     }
     .cfg-tab-pill {
         appearance: none;
@@ -596,8 +653,16 @@
         {{-- Center: Visual Canvas --}}
         <section class="cfg-panel cfg-canvas">
             <div class="cfg-tab-strip-bar" id="cfg-tab-strip-bar">
-                <div class="cfg-tab-strip" id="cfg-tab-strip"></div>
-                <div class="d-flex align-items-center gap-1 flex-shrink-0" id="cfg-active-tab-actions">
+                <button type="button" class="cfg-tab-scroll-btn d-none" id="cfg-strip-scroll-left" aria-label="{{ trans('lavero-admin-config::config.scroll_left') }}" title="{{ trans('lavero-admin-config::config.scroll_left') }}">
+                    <i class="icon-chevron-left"></i>
+                </button>
+                <div class="cfg-tab-strip-viewport" id="cfg-tab-strip-viewport">
+                    <div class="cfg-tab-strip" id="cfg-tab-strip"></div>
+                </div>
+                <button type="button" class="cfg-tab-scroll-btn d-none" id="cfg-strip-scroll-right" aria-label="{{ trans('lavero-admin-config::config.scroll_right') }}" title="{{ trans('lavero-admin-config::config.scroll_right') }}">
+                    <i class="icon-chevron-right"></i>
+                </button>
+                <div class="d-flex align-items-center gap-1 flex-shrink-0 ms-1" id="cfg-active-tab-actions">
                     <button type="button" class="la-row-btn" id="cfg-btn-rename-tab" title="{{ trans('lavero-admin-config::config.rename_tab') }}">
                         <i class="icon-pen"></i>
                     </button>
@@ -944,6 +1009,41 @@
 
     const tabStripEl = document.getElementById('cfg-tab-strip');
     const tabStripBar = document.getElementById('cfg-tab-strip-bar');
+    const stripViewportEl = document.getElementById('cfg-tab-strip-viewport');
+    const stripLeftBtn = document.getElementById('cfg-strip-scroll-left');
+    const stripRightBtn = document.getElementById('cfg-strip-scroll-right');
+
+    function updateStripScrollUI() {
+        if (!tabStripEl) return;
+        const maxScroll = Math.max(0, tabStripEl.scrollWidth - tabStripEl.clientWidth);
+        const hasOverflow = maxScroll > 2;
+        const atStart = tabStripEl.scrollLeft <= 2;
+        const atEnd = tabStripEl.scrollLeft >= maxScroll - 2;
+
+        stripLeftBtn?.classList.toggle('d-none', !hasOverflow || atStart);
+        stripRightBtn?.classList.toggle('d-none', !hasOverflow || atEnd);
+        stripViewportEl?.classList.toggle('has-left-fade', hasOverflow && !atStart);
+        stripViewportEl?.classList.toggle('has-right-fade', hasOverflow && !atEnd);
+    }
+
+    stripLeftBtn?.addEventListener('click', function () {
+        tabStripEl?.scrollBy({ left: -240, behavior: 'smooth' });
+    });
+    stripRightBtn?.addEventListener('click', function () {
+        tabStripEl?.scrollBy({ left: 240, behavior: 'smooth' });
+    });
+    tabStripEl?.addEventListener('scroll', updateStripScrollUI, { passive: true });
+    tabStripEl?.addEventListener('wheel', function (e) {
+        if (tabStripEl.scrollWidth > tabStripEl.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+            e.preventDefault();
+            tabStripEl.scrollLeft += e.deltaY;
+        }
+    }, { passive: false });
+    if (tabStripEl && typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(updateStripScrollUI).observe(tabStripEl);
+    } else if (tabStripEl) {
+        window.addEventListener('resize', updateStripScrollUI);
+    }
     const canvasBody = document.getElementById('cfg-canvas-body');
     const inspectorEl = document.getElementById('cfg-inspector');
     const inspectorBackdrop = document.getElementById('cfg-inspector-backdrop');
@@ -1304,6 +1404,13 @@
             });
             sortableInstances.push(inst);
         }
+
+        const activePill = tabStripEl.querySelector('.cfg-tab-pill.is-active');
+        if (activePill) {
+            activePill.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' });
+        }
+        requestAnimationFrame(updateStripScrollUI);
+        setTimeout(updateStripScrollUI, 260);
     }
 
     function moveFieldToTab(fieldId, targetTabName) {
