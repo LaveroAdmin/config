@@ -77,9 +77,31 @@ Clear cached values from the command line:
 php artisan admin:config:clear
 ```
 
+## Publishing
+
+Publish extension resources safely for customization:
+
+```bash
+php artisan admin:publish config
+php artisan vendor:publish --tag=lavero-admin-config-views
+php artisan vendor:publish --tag=lavero-admin-config-lang
+php artisan vendor:publish --tag=lavero-admin-config-migrations
+```
+
 ## Documentation
 
 Full guide: [docs/extensions/config.md](https://github.com/LaveroAdmin/docs/blob/main/extensions/config.md).
+
+## Publishing
+
+Publish extension resources safely for customization:
+
+```bash
+php artisan admin:publish config
+php artisan vendor:publish --tag=lavero-admin-config-views
+php artisan vendor:publish --tag=lavero-admin-config-lang
+php artisan vendor:publish --tag=lavero-admin-config-migrations
+```
 
 ## License
 
